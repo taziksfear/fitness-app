@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>FitApp – прототип с Go‑бекендом</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+/* === Исправленная тема с поддержкой темной темы === */
+:root {
+    --primary: #1E90FF;
+    --accent: #FF6F61;
+    --bg: #F5F5F5;
+    --card: #FFFFFF;
+    --text: #212529;
+    --muted: #6c757d;
+    --border: #ddd;
+    --shadow: rgba(0,0,0,0.08);
+    --tab-bar-bg: #ffffff;
+    --input-bg: #ffffff;
+    --modal-bg: #ffffff;
+    --button-secondary-bg: #ddd;
+    --button-secondary-text: #333;
+}
+
+[data-theme="dark"] {
+    --primary: #4A9EFF;
+    --accent: #FF8A7A;
+    --bg: #1a1a1a;
+    --card: #2d2d2d;
+    --text: #e0e0e0;
+    --muted: #a0a0a0;
+    --border: #404040;
+    --shadow: rgba(0,0,0,0.3);
+    --tab-bar-bg: #2d2d2d;
+    --input-bg: #3d3d3d;
+    --modal-bg: #2d2d2d;
+    --button-secondary-bg: #404040;
+    --button-secondary-text: #e0e0e0;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding-bottom: 70px;
+    transition: background-color 0.3s, color 0.3s;
+}
+
+h1, h2, h3 {
+    font-weight: 600;
+    color: var(--text);
+}
+
+button {
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+button:hover {
+    opacity: 0.8;
+}
+
+a {
+    color: var(--primary);
+    text-decoration: none;
+}
+
+/* таб‑бар */
+.tab-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background: var(--tab-bar-bg);
+    box-shadow: 0 -1px 6px var(--shadow);
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    font-size: 14px;
+    z-index: 1000;
+    transition: background-color 0.3s;
+}
+
+.tab-bar button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: color 0.3s;
+}
+
+.tab-bar button.active {
+    color: var(--primary);
+}
+
+.tab-bar button span {
+    font-size: 20px;
+}
+
+/* экраны */
+.screen {
+    display: none;
+    padding: 16px 12px;
+}
+
+.screen.active {
+    display: block;
+}
+
+/* header */
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    padding: 0 12px;
+    padding-top: 12px;
+}
+
+.header .user {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.header .user .avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+}
+
+.header .user .name {
+    font-size: 18px;
+    color: var(--text);
+}
+
+.header .icon {
+    font-size: 24px;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+/* карточки */
+.card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 2px 6px var(--shadow);
+    margin-bottom: 16px;
+    transition: background-color 0.3s, box-shadow 0.3s;
+    color: var(--text);
+}
+
+.card h3 {
+    margin-bottom: 12px;
+    color: var(--text);
+}
+
+.card p {
+    color: var(--text);
+}
+
+.card.large-number {
+    font-size: 32px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text);
+}
+
+.progress-circle {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    margin: auto;
+}
+
+.progress-circle canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.progress-circle .value {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--primary);
+}
+
+/* список тренировок */
+.workout-list {
+    list-style: none;
+}
+
+.workout-list li {
+    background: var(--card);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: background-color 0.3s;
+    color: var(--text);
+}
+
+.workout-list .info {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.workout-list .info .cat {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    background: #ddd;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    color: #fff;
+}
+
+.workout-list .actions button {
+    border: none;
+    background: none;
+    color: var(--muted);
+    font-size: 18px;
+    margin-left: 8px;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.workout-list .actions button:hover {
+    color: var(--primary);
+}
+
+/* top‑bar (поиск/фильтр) */
+.top-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+.top-bar input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--input-bg);
+    color: var(--text);
+    transition: background-color 0.3s, border-color 0.3s, color 0.3s;
+}
+
+.top-bar input::placeholder {
+    color: var(--muted);
+}
+
+.top-bar button {
+    padding: 8px 12px;
+    border: none;
+    background: var(--primary);
+    color: #fff;
+    border-radius: 8px;
+    transition: opacity 0.2s;
+}
+
+/* модальные окна */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    visibility: hidden;
+    opacity: 0;
+    transition: 0.2s;
+    z-index: 2000;
+}
+
+.modal.active {
+    visibility: visible;
+    opacity: 1;
+}
+
+.modal .content {
+    background: var(--modal-bg);
+    padding: 20px;
+    border-radius: 12px;
+    max-width: 400px;
+    width: 90%;
+    transition: background-color 0.3s;
+    color: var(--text);
+}
+
+.modal .content h3 {
+    margin-bottom: 12px;
+    color: var(--text);
+}
+
+.modal .content label {
+    display: block;
+    margin: 12px 0 4px;
+    color: var(--text);
+}
+
+.modal .content input,
+.modal .content select,
+.modal .content textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--input-bg);
+    color: var(--text);
+    transition: background-color 0.3s, border-color 0.3s, color 0.3s;
+}
+
+.modal .content input[type="color"] {
+    height: 40px;
+    padding: 2px;
+}
+
+.modal .content .actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 16px;
+    gap: 8px;
+}
+
+.modal .content .actions button {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+.modal .content .actions .cancel {
+    background: var(--button-secondary-bg);
+    color: var(--button-secondary-text);
+}
+
+.modal .content .actions .save {
+    background: var(--primary);
+    color: #fff;
+}
+
+/* отчёты */
+.report-filters {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.report-filters button {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 6px;
+    background: var(--button-secondary-bg);
+    color: var(--button-secondary-text);
+    transition: background-color 0.3s, color 0.3s;
+}
+
+.report-filters button.active {
+    background: var(--primary);
+    color: #fff;
+}
+
+.chart-container {
+    margin-bottom: 24px;
+    background: var(--card);
+    padding: 16px;
+    border-radius: 12px;
+    transition: background-color 0.3s;
+}
+
+/* профиль */
+.profile .section {
+    margin-bottom: 24px;
+}
+
+.profile .section h3 {
+    margin-bottom: 8px;
+    color: var(--text);
+}
+
+.profile .section .field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.profile .section .field label {
+    color: var(--muted);
+}
+
+.profile .section .field input,
+.profile .section .field select {
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--text);
+    padding: 4px 8px;
+    border-radius: 4px;
+    width: auto;
+    transition: background-color 0.3s, border-color 0.3s, color 0.3s;
+}
+
+.profile .section .field input[type="number"] {
+    width: 60px;
+}
+
+/* плавающая кнопка */
+.fab {
+    position: fixed;
+    right: 20px;
+    bottom: 80px;
+    width: 56px;
+    height: 56px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    cursor: pointer;
+    z-index: 1500;
+    transition: background-color 0.3s;
+}
+
+@media (min-width: 600px) {
+    .tab-bar {
+        height: 70px;
+        font-size: 16px;
+    }
+    .fab {
+        right: 30px;
+        bottom: 100px;
+    }
+}
+
+/* Дополнительные стили */
+#recentCarousel > div {
+    background: var(--card);
+    color: var(--text);
+    transition: background-color 0.3s;
+}
+
+#catProgress > div {
+    transition: opacity 0.3s;
+}
+
+#quote {
+    color: var(--text);
+    font-style: italic;
+}
+
+#achievementText {
+    color: var(--muted);
+}
+
+button.save {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+button.save:hover {
+    opacity: 0.9;
+}
+</style>
+</head>
+<body>
+
+<div id="header" class="header">
+    <div class="user">
+        <div class="avatar" id="avatar">U</div>
+        <div class="name" id="greeting">Привет!</div>
+    </div>
+    <div class="icon" id="notifBtn">🔔</div>
+</div>
+
+<!-- ================== ЭКРАНЫ ================== -->
+
+<div id="screen-home" class="screen active">
+    <div class="card">
+        <h3>Прогресс дня</h3>
+        <div class="large-number" id="todayCount">0</div>
+        <div class="progress-circle"><canvas id="weekProgress" width="120" height="120"></canvas><div class="value" id="weekValue">0/5</div></div>
+        <button class="save" style="margin-top:12px;width:100%" id="addQuickBtn">+ Добавить тренировку</button>
+    </div>
+
+    <div class="card">
+        <h3>Последние тренировки</h3>
+        <div id="recentCarousel" style="display:flex;overflow-x:auto;gap:12px;padding:8px 0"></div>
+        <button class="save" style="margin-top:8px;width:100%" id="viewAllBtn">Смотреть все</button>
+    </div>
+
+    <div class="card">
+        <h3>Вдохновение</h3>
+        <p id="quote">"Тренируй тело — ум следит за прогрессом."</p>
+    </div>
+
+    <div class="card">
+        <h3>Прогресс по категориям (неделя)</h3>
+        <div id="catProgress" style="display:flex;gap:12px;flex-wrap:wrap"></div>
+    </div>
+</div>
+
+<div id="screen-workouts" class="screen">
+    <div class="top-bar">
+        <input type="text" id="searchInput" placeholder="Поиск...">
+        <button id="filterBtn">Фильтр</button>
+        <button id="sortBtn">Сортировать</button>
+    </div>
+    <ul class="workout-list" id="workoutList"></ul>
+</div>
+
+<div id="screen-reports" class="screen">
+    <div class="report-filters">
+        <button class="period active" data-period="week">Неделя</button>
+        <button class="period" data-period="month">Месяц</button>
+        <button class="period" data-period="year">Год</button>
+        <button class="period" data-period="all">Все время</button>
+        <button id="catFilterBtn">Категории</button>
+    </div>
+
+    <div class="card">
+        <h3>Итоги</h3>
+        <div style="display:flex;justify-content:space-around;gap:12px;margin-top:12px">
+            <div><strong id="totalCount">0</strong><br>тренировок</div>
+            <div><strong id="totalDuration">0</strong> мин<br>всего</div>
+            <div><strong id="totalCal">0</strong> ккал</div>
+        </div>
+    </div>
+
+    <div class="chart-container"><canvas id="lineChart"></canvas></div>
+    <div class="chart-container"><canvas id="pieChart"></canvas></div>
+
+    <button class="save" id="exportBtn">Экспортировать (PDF)</button>
+</div>
+
+<div id="screen-categories" class="screen">
+    <button class="save" style="margin-bottom:12px;width:100%" id="addCategoryBtn">+ Добавить категорию</button>
+    <ul id="categoryList" class="workout-list"></ul>
+</div>
+
+<div id="screen-profile" class="screen">
+    <div class="profile">
+        <div class="section">
+            <h3>Личная информация</h3>
+            <div class="field"><label>Имя:</label><input type="text" id="profileName"></div>
+            <div class="field"><label>Email:</label><input type="email" id="profileEmail" disabled></div>
+        </div>
+
+        <div class="section">
+            <h3>Мои цели</h3>
+            <div class="field"><label>Тренировок в неделе:</label><input type="number" id="goalWeekly" min="1"></div>
+        </div>
+
+        <div class="section">
+            <h3>Настройки</h3>
+            <div class="field"><label>Единицы:</label>
+                <select id="unitSelect"><option value="km">Километры</option><option value="mi">Мили</option></select>
+            </div>
+            <div class="field"><label>Тема:</label>
+                <select id="themeSelect"><option value="light">Светлая</option><option value="dark">Тёмная</option></select>
+            </div>
+        </div>
+
+        <div class="section"><h3>Достижения</h3><p id="achievementText">Пока нет достижений.</p></div>
+
+        <button class="save" id="logoutBtn" style="background:#dc3545">Выйти</button>
+    </div>
+</div>
+
+<!-- ================== НИЖНЕЕ МЕНЮ ================== -->
+<div class="tab-bar">
+    <button class="active" data-screen="home"><span>🏠</span>Главная</button>
+    <button data-screen="workouts"><span>📋</span>Тренировки</button>
+    <button data-screen="reports"><span>📈</span>Отчёты</button>
+    <button data-screen="categories"><span>🗂️</span>Категории</button>
+    <button data-screen="profile"><span>👤</span>Профиль</button>
+</div>
+
+<div class="fab" id="fabAdd">+</div>
+
+<!-- ================== МОДАЛЬНЫЕ ОКНА ================== -->
+<div class="modal" id="workoutModal">
+    <div class="content">
+        <h3 id="workoutModalTitle">Новая тренировка</h3>
+        <label>Категория</label>
+        <select id="workoutCatSelect"></select>
+        <label>Дата и время</label>
+        <input type="datetime-local" id="workoutDate">
+        <label>Длительность (мин)</label>
+        <input type="number" id="workoutDuration" min="1">
+        <label>Калории (опционально)</label>
+        <input type="number" id="workoutCal" min="0">
+        <label>Заметки</label>
+        <textarea id="workoutNotes" rows="3"></textarea>
+        <div class="actions">
+            <button class="cancel" id="workoutCancel">Отмена</button>
+            <button class="save" id="workoutSave">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="categoryModal">
+    <div class="content">
+        <h3 id="categoryModalTitle">Новая категория</h3>
+        <label>Название</label>
+        <input type="text" id="catName">
+        <label>Иконка (emoji)</label>
+        <input type="text" id="catIcon" maxlength="2" placeholder="💪">
+        <label>Цвет</label>
+        <input type="color" id="catColor" value="#ff6f61">
+        <div class="actions">
+            <button class="cancel" id="catCancel">Отмена</button>
+            <button class="save" id="catSave">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="filterModal">
+    <div class="content">
+        <h3>Фильтр тренировок</h3>
+        <label>Категория</label>
+        <select id="filterCatSelect"><option value="all">Все</option></select>
+        <label>Дата от</label>
+        <input type="date" id="filterDateFrom">
+        <label>Дата до</label>
+        <input type="date" id="filterDateTo">
+        <div class="actions">
+            <button class="cancel" id="filterCancel">Отмена</button>
+            <button class="save" id="filterApply">Применить</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/* ==================== Конфигурация API ==================== */
+const API = '/api';   // базовый префикс
+
+/* ==================== Вспомогательные функции ==================== */
+function $(s){return document.querySelector(s)}
+function $all(s){return document.querySelectorAll(s)}
+function fetchJSON(url, opts={}){return fetch(url, opts).then(r=>r.ok? r.json(): Promise.reject(r))}
+function showModal(id){$(id).classList.add('active')}
+function hideModal(id){$(id).classList.remove('active')}
+
+/* ==================== Пользователь ==================== */
+let currentUser = null;
+async function loadUser(){
+    try {
+        currentUser = await fetchJSON(`${API}/user`);
+        updateUserDisplay();
+    } catch(e) {
+        console.error('Error loading user:', e);
+        // Fallback user for development
+        currentUser = {
+            name: 'Пользователь',
+            goalWeekly: 5,
+            unit: 'km',
+            theme: 'light'
+        };
+        updateUserDisplay();
+    }
+}
+
+function updateUserDisplay() {
+    $('#greeting').textContent = `Привет, ${currentUser.name}!`;
+    $('#avatar').textContent = currentUser.name[0] ?? 'U';
+    $('#profileName').value = currentUser.name;
+    $('#goalWeekly').value = currentUser.goalWeekly;
+    $('#unitSelect').value = currentUser.unit;
+    $('#themeSelect').value = currentUser.theme;
+    
+    // Apply theme
+    document.documentElement.setAttribute('data-theme', currentUser.theme);
+}
+
+async function saveUser(){
+    try {
+        await fetchJSON(`${API}/user`,{
+            method:'PUT',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify(currentUser)
+        });
+    } catch(e) {
+        console.error('Error saving user:', e);
+    }
+}
+
+/* ==================== Категории ==================== */
+let allCategories = [];
+async function loadCategories(){
+    try {
+        allCategories = await fetchJSON(`${API}/categories`);
+    } catch(e) {
+        console.error('Error loading categories:', e);
+        // Fallback categories
+        allCategories = [
+            {id: 1, name: 'Бег', icon: '🏃', color: '#1E90FF'},
+            {id: 2, name: 'Силовая', icon: '💪', color: '#FF6F61'},
+            {id: 3, name: 'Йога', icon: '🧘', color: '#4CAF50'}
+        ];
+    }
+    renderCategoryList();
+    renderCategorySelects();
+}
+
+function renderCategoryList(){
+    const list = $('#categoryList');
+    list.innerHTML = '';
+    allCategories.forEach(cat=>{
+        const li = document.createElement('li');
+        li.innerHTML = `
+            <div class="info">
+                <div class="cat" style="background:${cat.color}">${cat.icon}</div>
+                <div><strong>${cat.name}</strong></div>
+            </div>
+            <div class="actions">
+                <button class="editBtn" data-id="${cat.id}">✏️</button>
+                <button class="delBtn" data-id="${cat.id}">🗑️</button>
+            </div>
+        `;
+        li.querySelector('.editBtn').onclick = ()=>openCategoryModal(cat.id);
+        li.querySelector('.delBtn').onclick = async ()=>{
+            if(!confirm('Удалить категорию?')) return;
+            try{
+                await fetch(`${API}/categories/${cat.id}`,{method:'DELETE'});
+                await loadCategories();
+                await loadWorkouts();
+                renderHome();
+                if($('#screen-reports').classList.contains('active')) renderReports();
+            }catch(e){
+                console.error('Error deleting category:', e);
+                alert('Ошибка при удалении категории');
+            }
+        };
+        list.appendChild(li);
+    });
+}
+
+function renderCategorySelects(){
+    const sel1 = $('#workoutCatSelect');
+    const sel2 = $('#filterCatSelect');
+    const opts = allCategories.map(c=>`<option value="${c.id}">${c.icon} ${c.name}</option>`).join('');
+    sel1.innerHTML = opts || '<option value="">Нет категорий</option>';
+    sel2.innerHTML = `<option value="all">Все</option>` + opts;
+}
+
+/* ==================== Тренировки ==================== */
+let allWorkouts = [];
+let workoutFilters = {search:'', cat:'all', from:'', to:'', sort:'dateDesc'};
+async function loadWorkouts(){
+    try {
+        const q = new URLSearchParams();
+        if(workoutFilters.search) q.append('search',workoutFilters.search);
+        if(workoutFilters.cat && workoutFilters.cat!=='all') q.append('cat', workoutFilters.cat);
+        if(workoutFilters.from) q.append('from', workoutFilters.from);
+        if(workoutFilters.to) q.append('to', workoutFilters.to);
+        q.append('sort', workoutFilters.sort);
+        allWorkouts = await fetchJSON(`${API}/workouts?${q}`);
+    } catch(e) {
+        console.error('Error loading workouts:', e);
+        allWorkouts = [];
+    }
+}
+
+function renderWorkoutsList(){
+    const list = $('#workoutList');
+    list.innerHTML = '';
+    if (allWorkouts.length === 0) {
+        list.innerHTML = '<li class="card" style="text-align:center;color:var(--muted)">Нет тренировок</li>';
+        return;
+    }
+    
+    allWorkouts.forEach(w=>{
+        const cat = allCategories.find(c=>c.id===w.catId) || {icon:'❓', color:'#999', name:'Без категории'};
+        const li = document.createElement('li');
+        li.innerHTML = `
+            <div class="info">
+                <div class="cat" style="background:${cat.color}">${cat.icon}</div>
+                <div>
+                    <div><strong>${cat.name}</strong></div>
+                    <div style="font-size:12px;color:var(--muted)">${new Date(w.date).toLocaleString()}</div>
+                    <div style="font-size:12px">${w.duration} мин · ${w.calories || 0} ккал</div>
+                </div>
+            </div>
+            <div class="actions">
+                <button class="editBtn" data-id="${w.id}">✏️</button>
+                <button class="delBtn" data-id="${w.id}">🗑️</button>
+            </div>
+        `;
+        li.querySelector('.editBtn').onclick = ()=>openWorkoutModal(w.id);
+        li.querySelector('.delBtn').onclick = async ()=>{
+            if(!confirm('Удалить тренировку?')) return;
+            try {
+                await fetch(`${API}/workouts/${w.id}`,{method:'DELETE'});
+                await loadWorkouts();
+                renderWorkoutsList();
+                renderHome();
+                if($('#screen-reports').classList.contains('active')) renderReports();
+            } catch(e) {
+                console.error('Error deleting workout:', e);
+                alert('Ошибка при удалении тренировки');
+            }
+        };
+        list.appendChild(li);
+    });
+}
+
+/* ---------- Добавление / редактирование тренировки ---------- */
+async function openWorkoutModal(id=null){
+    renderCategorySelects();
+
+    const modal = $('#workoutModal');
+    const title = $('#workoutModalTitle');
+    if(id===null){
+        title.textContent='Новая тренировка';
+        $('#workoutCatSelect').value = allCategories[0]?.id || '';
+        $('#workoutDate').value = new Date().toISOString().slice(0,16);
+        $('#workoutDuration').value = '';
+        $('#workoutCal').value = '';
+        $('#workoutNotes').value = '';
+    } else {
+        title.textContent='Редактировать тренировку';
+        const w = allWorkouts.find(it=>it.id===id);
+        if (!w) return;
+        $('#workoutCatSelect').value = w.catId;
+        $('#workoutDate').value = new Date(w.date).toISOString().slice(0,16);
+        $('#workoutDuration').value = w.duration;
+        $('#workoutCal').value = w.calories || '';
+        $('#workoutNotes').value = w.notes || '';
+    }
+
+    // Remove old listeners
+    const saveBtn = $('#workoutSave');
+    const cancelBtn = $('#workoutCancel');
+    
+    const newSaveBtn = saveBtn.cloneNode(true);
+    const newCancelBtn = cancelBtn.cloneNode(true);
+    saveBtn.parentNode.replaceChild(newSaveBtn, saveBtn);
+    cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
+
+    newSaveBtn.onclick = async ()=>{
+        try {
+            const payload = {
+                catId: parseInt($('#workoutCatSelect').value),
+                date: new Date($('#workoutDate').value).toISOString(),
+                duration: parseInt($('#workoutDuration').value),
+                calories: $('#workoutCal').value ? parseInt($('#workoutCal').value) : 0,
+                notes: $('#workoutNotes').value.trim()
+            };
+            
+            if(id===null){
+                await fetch(`${API}/workouts`,{
+                    method:'POST',
+                    headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify(payload)
+                });
+            } else {
+                await fetch(`${API}/workouts/${id}`,{
+                    method:'PUT',
+                    headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify(payload)
+                });
+            }
+            hideModal('#workoutModal');
+            await loadWorkouts();
+            renderWorkoutsList();
+            renderHome();
+            if($('#screen-reports').classList.contains('active')) renderReports();
+        } catch(e) {
+            console.error('Error saving workout:', e);
+            alert('Ошибка при сохранении тренировки');
+        }
+    };
+    
+    newCancelBtn.onclick = ()=>hideModal('#workoutModal');
+    showModal('#workoutModal');
+}
+
+/* ---------- Добавление / редактирование категории ---------- */
+async function openCategoryModal(id=null){
+    const modal = $('#categoryModal');
+    const title = $('#categoryModalTitle');
+    if(id===null){
+        title.textContent='Новая категория';
+        $('#catName').value = '';
+        $('#catIcon').value = '💪';
+        $('#catColor').value = '#ff6f61';
+    } else {
+        const cat = allCategories.find(c=>c.id===id);
+        if (!cat) return;
+        title.textContent='Редактировать категорию';
+        $('#catName').value = cat.name;
+        $('#catIcon').value = cat.icon;
+        $('#catColor').value = cat.color;
+    }
+
+    const saveBtn = $('#catSave');
+    const cancelBtn = $('#catCancel');
+    
+    const newSaveBtn = saveBtn.cloneNode(true);
+    const newCancelBtn = cancelBtn.cloneNode(true);
+    saveBtn.parentNode.replaceChild(newSaveBtn, saveBtn);
+    cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
+
+    newSaveBtn.onclick = async ()=>{
+        try {
+            const payload = {
+                name: $('#catName').value.trim(),
+                icon: $('#catIcon').value.trim() || '❓',
+                color: $('#catColor').value
+            };
+            if(id===null){
+                await fetch(`${API}/categories`,{
+                    method:'POST',
+                    headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify(payload)
+                });
+            } else {
+                await fetch(`${API}/categories/${id}`,{
+                    method:'PUT',
+                    headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify(payload)
+                });
+            }
+            hideModal('#categoryModal');
+            await loadCategories();
+            await loadWorkouts();
+            renderHome();
+            renderWorkoutsList();
+            if($('#screen-reports').classList.contains('active')) renderReports();
+        } catch(e) {
+            console.error('Error saving category:', e);
+            alert('Ошибка при сохранении категории');
+        }
+    };
+    
+    newCancelBtn.onclick = ()=>hideModal('#categoryModal');
+    showModal('#categoryModal');
+}
+
+/* ---------- Фильтр тренировок ---------- */
+function openFilterModal(){
+    const modal = $('#filterModal');
+    $('#filterCatSelect').value = workoutFilters.cat;
+    $('#filterDateFrom').value = workoutFilters.from || '';
+    $('#filterDateTo').value = workoutFilters.to || '';
+
+    const applyBtn = $('#filterApply');
+    const cancelBtn = $('#filterCancel');
+    
+    const newApplyBtn = applyBtn.cloneNode(true);
+    const newCancelBtn = cancelBtn.cloneNode(true);
+    applyBtn.parentNode.replaceChild(newApplyBtn, applyBtn);
+    cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
+
+    newApplyBtn.onclick = async ()=>{
+        workoutFilters = {
+            ...workoutFilters,
+            cat: $('#filterCatSelect').value,
+            from: $('#filterDateFrom').value,
+            to: $('#filterDateTo').value
+        };
+        hideModal('#filterModal');
+        await loadWorkouts();
+        renderWorkoutsList();
+    };
+    
+    newCancelBtn.onclick = ()=>hideModal('#filterModal');
+    showModal('#filterModal');
+}
+
+/* ---------- Главный экран (Dashboard) ---------- */
+function drawCircleProgress(canvasId, fraction){
+    const canvas = $(canvasId);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const r = 50;
+    ctx.clearRect(0,0,120,120);
+    ctx.lineWidth = 10;
+    // фон
+    ctx.beginPath(); 
+    ctx.arc(60,60,r,0,2*Math.PI);
+    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--border').trim() || '#e6e6e6';
+    ctx.stroke();
+    // прогресс
+    ctx.beginPath(); 
+    ctx.arc(60,60,r,-Math.PI/2, -Math.PI/2+2*Math.PI*fraction);
+    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+    ctx.stroke();
+}
+
+async function renderHome(){
+    // ---- Прогресс дня ----
+    const today = new Date().toDateString();
+    const todayCount = allWorkouts.filter(w=>new Date(w.date).toDateString()===today).length;
+    $('#todayCount').textContent = todayCount;
+
+    // ---- Прогресс недели ----
+    const weekStart = new Date(); 
+    weekStart.setDate(weekStart.getDate()-6);
+    weekStart.setHours(0,0,0,0);
+    
+    const weekWorkouts = allWorkouts.filter(w=>new Date(w.date) >= weekStart);
+    const weekDone = weekWorkouts.length;
+    const goal = currentUser?.goalWeekly || 5;
+    drawCircleProgress('#weekProgress', Math.min(1, weekDone/goal));
+    $('#weekValue').textContent = `${weekDone}/${goal}`;
+
+    // ---- Последние тренировки ----
+    const recent = [...allWorkouts].sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,5);
+    const carousel = $('#recentCarousel');
+    carousel.innerHTML = '';
+    
+    if (recent.length === 0) {
+        carousel.innerHTML = '<div style="color:var(--muted);padding:8px">Нет тренировок</div>';
+    } else {
+        recent.forEach(w=>{
+            const cat = allCategories.find(c=>c.id===w.catId) || {icon:'❓', color:'#999', name:'Без категории'};
+            const el = document.createElement('div');
+            el.style.minWidth = '140px';
+            el.style.border = '1px solid var(--border)';
+            el.style.borderRadius = '8px';
+            el.style.padding = '8px';
+            el.style.background = 'var(--card)';
+            el.style.boxShadow = '0 2px 4px var(--shadow)';
+            el.innerHTML = `
+                <div style="font-size:24px;">${cat.icon}</div>
+                <div style="font-weight:600;margin-top:4px;color:var(--text)">${cat.name}</div>
+                <div style="color:var(--muted)">${new Date(w.date).toLocaleDateString()}</div>
+                <div style="color:var(--text)">${w.duration} мин</div>
+            `;
+            carousel.appendChild(el);
+        });
+    }
+
+    // ---- Прогресс по категориям (неделя) ----
+    const catContainer = $('#catProgress');
+    catContainer.innerHTML = '';
+    
+    if (allCategories.length === 0) {
+        catContainer.innerHTML = '<div style="color:var(--muted)">Нет категорий</div>';
+        return;
+    }
+    
+    allCategories.forEach(cat=>{
+        const total = weekWorkouts.filter(w=>w.catId===cat.id)
+                                 .reduce((s,w)=>s+w.duration,0);
+        const div = document.createElement('div');
+        div.style.flex = '1 1 45%';
+        div.style.background = cat.color;
+        div.style.color = '#fff';
+        div.style.borderRadius = '8px';
+        div.style.padding = '12px';
+        div.style.transition = 'opacity 0.3s';
+        div.innerHTML = `<strong>${cat.icon} ${cat.name}</strong><br>${total} мин`;
+        catContainer.appendChild(div);
+    });
+}
+
+/* ---------- Отчёты ---------- */
+let lineChart = null;
+let pieChart = null;
+
+async function renderReports(){
+    const period = $('.report-filters .period.active')?.dataset.period || 'week';
+    const to = new Date();
+    const from = new Date();
+    
+    switch(period){
+        case 'week': from.setDate(from.getDate()-6); break;
+        case 'month': from.setMonth(from.getMonth()-1); break;
+        case 'year': from.setFullYear(from.getFullYear()-1); break;
+        case 'all': from.setTime(0); break;
+    }
+
+    const q = new URLSearchParams();
+    q.append('from', from.toISOString().split('T')[0]);
+    q.append('to', to.toISOString().split('T')[0]);
+    if (workoutFilters.cat && workoutFilters.cat !== 'all') {
+        q.append('cat', workoutFilters.cat);
+    }
+    q.append('sort', 'dateAsc');
+
+    try {
+        const data = await fetchJSON(`${API}/workouts?${q}`);
+
+        // ---- Итого ----
+        const totalCount = data.length;
+        const totalDur = data.reduce((s,w)=>s + (w.duration || 0), 0);
+        const totalCal = data.reduce((s,w)=>s + (w.calories || 0), 0);
+        $('#totalCount').textContent = totalCount;
+        $('#totalDuration').textContent = totalDur;
+        $('#totalCal').textContent = totalCal;
+
+        // ---- Линейный график ----
+        const lineCtx = $('#lineChart').getContext('2d');
+        const labels = [];
+        const values = [];
+        const map = {};
+        
+        data.forEach(w=>{
+            const d = new Date(w.date).toLocaleDateString();
+            map[d] = (map[d] || 0) + (w.duration || 0);
+        });
+        
+        const days = Math.ceil((to - from) / (1000 * 60 * 60 * 24));
+        for(let i = 0; i <= days; i++){
+            const d = new Date(from);
+            d.setDate(from.getDate() + i);
+            const key = d.toLocaleDateString();
+            labels.push(key);
+            values.push(map[key] || 0);
+        }
+        
+        if (lineChart) lineChart.destroy();
+        lineChart = new Chart(lineCtx, {
+            type: 'line',
+            data: {
+                labels, 
+                datasets: [{
+                    label: 'Длительность, мин',
+                    data: values,
+                    borderColor: getComputedStyle(document.documentElement).getPropertyValue('--primary').trim(),
+                    backgroundColor: 'transparent',
+                    fill: false,
+                    tension: 0.2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: getComputedStyle(document.documentElement).getPropertyValue('--text').trim()
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--text').trim() }
+                    },
+                    y: {
+                        ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--text').trim() }
+                    }
+                }
+            }
+        });
+
+        // ---- Круговая диаграмма ----
+        const pieCtx = $('#pieChart').getContext('2d');
+        const catMap = {};
+        data.forEach(w=>{
+            const cat = allCategories.find(c=>c.id===w.catId) || {name:'Без категории'};
+            catMap[cat.name] = (catMap[cat.name] || 0) + 1;
+        });
+        
+        const pieLabels = Object.keys(catMap);
+        const pieVals = Object.values(catMap);
+        const pieColors = pieLabels.map(label => {
+            const cat = allCategories.find(c => c.name === label);
+            return cat ? cat.color : '#999';
+        });
+        
+        if (pieChart) pieChart.destroy();
+        pieChart = new Chart(pieCtx, {
+            type: 'doughnut',
+            data: {
+                labels: pieLabels, 
+                datasets: [{
+                    data: pieVals, 
+                    backgroundColor: pieColors,
+                    borderColor: 'transparent'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: getComputedStyle(document.documentElement).getPropertyValue('--text').trim()
+                        }
+                    }
+                }
+            }
+        });
+    } catch(e) {
+        console.error('Error loading reports:', e);
+    }
+}
+
+/* ---------- Профиль ---------- */
+function renderProfile(){
+    if (!currentUser) return;
+    $('#profileName').value = currentUser.name || '';
+    $('#goalWeekly').value = currentUser.goalWeekly || 5;
+    $('#unitSelect').value = currentUser.unit || 'km';
+    $('#themeSelect').value = currentUser.theme || 'light';
+}
+
+// Profile event listeners
+$('#profileName').onchange = e => {
+    currentUser.name = e.target.value;
+    updateUserDisplay();
+    saveUser();
+};
+
+$('#goalWeekly').onchange = e => {
+    currentUser.goalWeekly = parseInt(e.target.value) || 5;
+    saveUser();
+    renderHome();
+};
+
+$('#unitSelect').onchange = e => {
+    currentUser.unit = e.target.value;
+    saveUser();
+};
+
+$('#themeSelect').onchange = e => {
+    currentUser.theme = e.target.value;
+    document.documentElement.setAttribute('data-theme', e.target.value);
+    saveUser();
+    // Redraw charts if on reports screen
+    if ($('#screen-reports').classList.contains('active')) {
+        renderReports();
+    }
+};
+
+/* ---------- Навигация ---------- */
+function switchScreen(name){
+    $all('.screen').forEach(s=>s.classList.remove('active'));
+    $(`#screen-${name}`).classList.add('active');
+    $all('.tab-bar button').forEach(b=>b.classList.toggle('active', b.dataset.screen===name));
+    
+    // Render appropriate screen
+    if (name === 'home') renderHome();
+    if (name === 'workouts') renderWorkoutsList();
+    if (name === 'reports') renderReports();
+    if (name === 'categories') renderCategoryList();
+    if (name === 'profile') renderProfile();
+}
+
+$all('.tab-bar button').forEach(b => b.onclick = () => switchScreen(b.dataset.screen));
+
+/* ---------- Плавающая кнопка и быстрые действия ---------- */
+$('#fabAdd').onclick = () => {
+    if (allCategories.length === 0) {
+        alert('Сначала создайте категорию');
+        switchScreen('categories');
+        return;
+    }
+    openWorkoutModal();
+};
+
+$('#addQuickBtn').onclick = () => {
+    if (allCategories.length === 0) {
+        alert('Сначала создайте категорию');
+        switchScreen('categories');
+        return;
+    }
+    openWorkoutModal();
+};
+
+/* ---------- Обработчики прочих кнопок ---------- */
+$('#viewAllBtn').onclick = () => switchScreen('workouts');
+$('#filterBtn').onclick = openFilterModal;
+
+$('#sortBtn').onclick = () => {
+    const sort = prompt('Сортировать:\n1 – Дата (новые)\n2 – Дата (старые)\n3 – Длительность\n4 – Калории', '1');
+    const map = {'1':'dateDesc', '2':'dateAsc', '3':'duration', '4':'calories'};
+    if (map[sort]) {
+        workoutFilters.sort = map[sort];
+        loadWorkouts().then(() => {
+            renderWorkoutsList();
+            if ($('#screen-reports').classList.contains('active')) renderReports();
+        });
+    }
+};
+
+$('#addCategoryBtn').onclick = () => openCategoryModal();
+
+$('#exportBtn').onclick = () => {
+    alert('Функция экспорта в разработке');
+};
+
+$('#logoutBtn').onclick = () => {
+    if (confirm('Выйти из приложения?')) {
+        alert('Выход выполнен');
+        // Reset to default user
+        currentUser = {
+            name: 'Пользователь',
+            goalWeekly: 5,
+            unit: 'km',
+            theme: 'light'
+        };
+        updateUserDisplay();
+        switchScreen('home');
+    }
+};
+
+// Period filter for reports
+$all('.period').forEach(btn => {
+    btn.onclick = function() {
+        $all('.period').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        renderReports();
+    };
+});
+
+$('#catFilterBtn').onclick = () => {
+    const catIds = allCategories.map(c => c.id).join(',');
+    prompt('Выберите категории (введите ID через запятую):', catIds);
+    // This would need more sophisticated implementation
+};
+
+// Search functionality
+let searchTimeout;
+$('#searchInput').oninput = (e) => {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => {
+        workoutFilters.search = e.target.value;
+        loadWorkouts().then(renderWorkoutsList);
+    }, 300);
+};
+
+/* ---------- Инициализация ---------- */
+async function init() {
+    await loadUser();
+    await loadCategories();
+    await loadWorkouts();
+    renderHome();
+    
+    // Initial theme application
+    if (currentUser?.theme) {
+        document.documentElement.setAttribute('data-theme', currentUser.theme);
+    }
+}
+
+// Start the app
+init();
+
+// Handle theme changes for charts
+const observer = new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => {
+        if (mutation.attributeName === 'data-theme') {
+            if ($('#screen-reports').classList.contains('active')) {
+                renderReports();
+            }
+            drawCircleProgress('#weekProgress', 
+                parseInt($('#weekValue')?.textContent?.split('/')[0] || 0) / 
+                (currentUser?.goalWeekly || 5)
+            );
+        }
+    });
+});
+
+observer.observe(document.documentElement, { attributes: true });
+
+</script>
+</body>
+</html>
